@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SAT Mastery Academy — Learn. Play. Level up.</title>
+<meta name="description" content="An original, gamified SAT practice academy with 8 skill domains, a 205-stage campaign, adaptive-style practice, and progress tracking."/>
+<meta name="theme-color" content="#091022"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="styles.css"/>
+</head><body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="brand"><div class="brand-mark">S<span>✦</span></div><div class="brand-text"><strong>SAT<span>MASTERY</span></strong><small>ACADEMY · V4</small></div></div>
+    <div class="side-scroll">
+      <div class="nav-label">YOUR ACADEMY</div>
+      <nav id="sideNav" class="side-nav">
+        <button data-page="home" class="nav-btn current"><span>◈</span> Home</button>
+        <button data-page="world" class="nav-btn"><span>◎</span> World Explorer</button>
+        <button data-page="practice" class="nav-btn"><span>◎</span> Practice Lab</button>
+        <button data-page="library" class="nav-btn"><span>▤</span> Study Library</button>
+        <button data-page="game" class="nav-btn"><span>⚔</span> Game Campaign</button>
+        <button data-page="exam" class="nav-btn"><span>◷</span> Mock SAT</button>
+        <button data-page="progress" class="nav-btn"><span>▥</span> Progress</button>
+        <button data-page="college" class="nav-btn"><span>🎓</span> College Ready</button>
+      </nav>
+      <div class="nav-label divider-label">TOOLS</div>
+      <nav class="side-nav"><button data-page="settings" class="nav-btn"><span>⚙</span> Account & Settings</button></nav>
+      <div class="sidebar-tip"><div class="tip-icon">✦</div><strong>Keep your streak alive</strong><p>One focused session today makes tomorrow easier.</p><button data-action="start-daily" class="tip-btn">Today's practice ↗</button></div>
+    </div>
+    <div class="sidebar-footer">Independent SAT practice · Not affiliated with College Board</div>
+  </aside>
+  <div class="main-shell">
+    <header class="topbar"><div class="mobile-brand"><div class="brand-mark mini">S<span>✦</span></div><strong>SAT MASTERY</strong></div><div class="bread" id="breadcrumb">COMMAND CENTER <span>/</span> YOUR OVERVIEW</div><div class="top-right"><span class="top-pill" id="topStreak">🔥 0 DAY STREAK</span><span class="top-pill mint" id="topXP">✦ 0 XP</span><button class="avatar" data-page="settings" title="Settings">S</button></div></header>
+    <main class="content" id="content" tabindex="-1"><div class="loading"><div class="spinner"></div>Opening academy...</div></main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button data-page="home" class="active"><span>◈</span><small>Home</small></button>
+    <button data-page="practice"><span>◎</span><small>Practice</small></button>
+    <button data-page="world"><span>◎</span><small>Explore</small></button>
+    <button data-page="exam"><span>◷</span><small>Exam</small></button>
+    <button data-action="mobile-more"><span>☷</span><small>More</small></button>
+  </nav>
+  <div id="moreOverlay" class="overlay hidden"><div class="more-menu panel"><h3>Explore the academy</h3><button data-page="game">Game Campaign</button><button data-page="library">▤ &nbsp; Study Library</button><button data-page="progress">▥ &nbsp; Progress & Results</button><button data-page="college">🎓 &nbsp; College Readiness</button><button data-page="settings">⚙ &nbsp; Settings & Sync</button><button data-action="close-more" class="ghost">Close</button></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="calculator" class="calc-shell hidden" aria-label="Practice calculator"><div class="calc-head"><strong>CALCULATOR</strong><button data-action="calc-close" class="icon-btn" aria-label="Close calculator">✕</button></div><input id="calcDisplay" type="text" inputmode="none" readonly aria-label="Calculator expression" value="0"/><div class="calc-result" id="calcResult">Ready</div><div class="calc-grid" id="calcKeys"></div><small>Practice calculator, not an exact replica of Bluebook Desmos.</small></div>
+</div>
+<script type="module" src="app.js"></script>
+</body></html>
