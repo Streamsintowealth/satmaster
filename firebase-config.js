@@ -1,6 +1,6 @@
 // Optional cloud sync. Paste the PUBLIC Firebase WEB app configuration only.
 // Never paste service-account secrets or private keys here.
-export const firebaseConfig = {
+export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBiPEoygXJ_hS6TCIdlLd671fqA2JzRUr8",
   authDomain: "satmaster-547be.firebaseapp.com",
   projectId: "satmaster-547be",
