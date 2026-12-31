@@ -4,11 +4,11 @@
 <meta name="description" content="An original, gamified SAT practice academy with 8 skill domains, a 205-stage campaign, adaptive-style practice, and progress tracking."/>
 <meta name="theme-color" content="#091022"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="styles.css"/>
+<link rel="stylesheet" href="styles.css?v=5"/>
 </head><body>
 <div class="app" id="app">
   <aside class="sidebar" aria-label="Main navigation">
-    <div class="brand"><div class="brand-mark">S<span>✦</span></div><div class="brand-text"><strong>SAT<span>MASTERY</span></strong><small>ACADEMY · V4</small></div></div>
+    <div class="brand"><div class="brand-mark">S<span>✦</span></div><div class="brand-text"><strong>SAT<span>MASTERY</span></strong><small>ACADEMY · V5</small></div></div>
     <div class="side-scroll">
       <div class="nav-label">YOUR ACADEMY</div>
       <nav id="sideNav" class="side-nav">
@@ -28,7 +28,7 @@
     <div class="sidebar-footer">Independent SAT practice · Not affiliated with College Board</div>
   </aside>
   <div class="main-shell">
-    <header class="topbar"><div class="mobile-brand"><div class="brand-mark mini">S<span>✦</span></div><strong>SAT MASTERY</strong></div><div class="bread" id="breadcrumb">COMMAND CENTER <span>/</span> YOUR OVERVIEW</div><div class="top-right"><span class="top-pill" id="topStreak">🔥 0 DAY STREAK</span><span class="top-pill mint" id="topXP">✦ 0 XP</span><button class="avatar" data-page="settings" title="Settings">S</button></div></header>
+    <header class="topbar"><div class="mobile-brand"><div class="brand-mark mini">S<span>✦</span></div><strong>SAT MASTERY</strong></div><div class="bread" id="breadcrumb">COMMAND CENTER <span>/</span> YOUR OVERVIEW</div><div class="top-right"><span class="top-pill" id="topStreak">🔥 0 DAY STREAK</span><span class="top-pill mint" id="topXP">✦ 0 XP</span><div id="guestActions" class="auth-actions"><button class="btn ghost tiny" data-action="open-signin">Sign in</button><button class="btn primary tiny" data-action="open-create">Create account</button></div><button class="avatar hidden" data-page="settings" title="My account" aria-label="My account">S</button><button id="accountLabel" class="btn ghost tiny hidden" data-page="settings">My account</button></div></header>
     <main class="content" id="content" tabindex="-1"><div class="loading"><div class="spinner"></div>Opening academy...</div></main>
   </div>
   <nav class="mobile-nav" aria-label="Mobile navigation">
@@ -42,5 +42,5 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="calculator" class="calc-shell hidden" aria-label="Practice calculator"><div class="calc-head"><strong>CALCULATOR</strong><button data-action="calc-close" class="icon-btn" aria-label="Close calculator">✕</button></div><input id="calcDisplay" type="text" inputmode="none" readonly aria-label="Calculator expression" value="0"/><div class="calc-result" id="calcResult">Ready</div><div class="calc-grid" id="calcKeys"></div><small>Practice calculator, not an exact replica of Bluebook Desmos.</small></div>
 </div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=5"></script>
 </body></html>
