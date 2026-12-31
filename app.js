@@ -7,7 +7,9 @@ const LKEY='satmastery-academy-v4-guest';
 const defaults={schema:4,daily:15,recall:{},satDue:{},updatedAt:0,profile:{name:'Scholar',grade:'11',target:1200,bluebook:null},xp:0,streak:0,lastStudyDay:'',studyDays:[],stats:{},history:[],missed:[],bookmarks:[],readLessons:[],weeks:[],collegeChecks:[],dailyCompleted:'',dailyCounts:{},game:{cleared:{},gems:0,points:0,totalStars:0,bestCombo:0},settings:{explanation:'simple',sounds:false},session:null};
 function clone(x){return JSON.parse(JSON.stringify(x));}
 function normalize(x){let s={...clone(defaults),...(x&&typeof x==='object'?x:{})};s.profile={...defaults.profile,...s.profile};s.game={...clone(defaults.game),...s.game};s.settings={...defaults.settings,...s.settings};for(let d of DOMAINS)if(!s.stats[d.id])s.stats[d.id]={seen:0,correct:0};return s;}
-let state=normalize((()=>{try{return JSON.parse(localStorage.getItem(LKEY));}catch{return null}})());
+let state=normalize();
+let authReady=false, authBusy=false, authUnavailable=false, accountLoaded=false;
+const unlocked=()=>authReady&&accountLoaded&&!!getSyncStatus().uid;
 let ui={cat:0,showInsights:false,page:'home',domain:'all',difficulty:'all',count:15,topic:'info',realm:1,level:'all',subject:'all',calc:'',authError:'',search:'',examConfirm:false};
 let toastTimer=null,cloudLast='';
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
@@ -19,14 +21,15 @@ function clip(n,min,max){return Math.max(min,Math.min(max,n));}
 function qs(s){return encodeURIComponent(String(s||''));}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2900);}
 function save(){
+ if(!unlocked())return;
  state.updatedAt=Date.now();
- if(!getSyncStatus().uid)try{localStorage.setItem(LKEY,JSON.stringify(state));}catch{toast('Guest storage unavailable. Export a backup.')}
- else queueCloudSave(state);
+ queueCloudSave(state);
  updateTop();
 }
 function mergeRemote(remote,switched=false){
  if(switched){ui.card=null;ui.reply=null;ui.queue=[];ui.calc='';ui.authError='';ui.revealAll=false;closeCalc();if(ui.page!=='settings')ui.page='home'}
- if(remote===null){try{remote=JSON.parse(localStorage.getItem(LKEY))}catch{}}
+ authReady=true; accountLoaded=!!getSyncStatus().uid&&!getSyncStatus().syncStatus.startsWith('Connecting');
+ if(remote===null){remote={};ui.page='home';authUnavailable=false;}
  state=normalize(remote);
  if(!switched&&ui.page==='session'&&!ongoing())ui.page=state.lastResult?'result':'home';
  render();
@@ -52,7 +55,16 @@ function pick(count,filter=()=>true,exclude=[],preferred='all',seedVal){let cand
  return candidates.slice(0,count).map(q=>q.id);
 }
 function navigate(page){closeCalc();ui.page=page;$('#moreOverlay').classList.add('hidden');render();window.scrollTo({top:0,behavior:'instant'});}
+function renderGate(){
+ const gate=$('#authGate'),app=$('#app'),open=unlocked();
+ app.classList.toggle('hidden',!open);app.inert=!open;gate.classList.toggle('hidden',open);
+ if(open)return true;
+ const create=ui.authMode==='create', waiting=!authReady||!!getSyncStatus().uid;
+ gate.innerHTML=`<div class="panel auth-card"><div class="brand-mark">S<span>✦</span></div><div class="eyebrow">SAT MASTERY ACADEMY · V5</div><h1>Learn. Play. Level up.</h1><p>Sign in or create an account to unlock your academy and save your progress.</p>${authUnavailable?'<p role="alert">Account service unavailable. Refresh to try again.</p>':waiting?'<p role="status">Checking your account…</p>':`<form id="gateForm"><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="${create?'new-password':'current-password'}" minlength="6" required></div><button class="btn primary wide" type="submit" ${authBusy?'disabled':''}>${authBusy?'Please wait…':create?'Create account':'Sign in'}</button><button type="button" class="btn ghost wide" id="gateToggle" ${authBusy?'disabled':''}>${create?'Already have an account? Sign in':'New student? Create account'}</button></form>`}${ui.authError?`<p role="alert" class="error-text">${esc(ui.authError)}</p>`:''}${getSyncStatus().uid?'<button class="btn ghost wide" id="gateSignOut">Sign out</button>':''}<small>Independent SAT practice · Not affiliated with College Board</small></div>`;
+ return false;
+}
 function render(){
+ if(!renderGate())return;
  if(getSyncStatus().uid&&getSyncStatus().syncStatus.startsWith('Connecting')){content.innerHTML='<div class="panel brief">Loading your account…</div>';updateTop();return}
  
  const pages={world:worldPage,read:readPage,recall:recallPage,home:homePage,practice:practicePage,library:libraryPage,game:gamePage,exam:examPage,progress:progressPage,college:collegePage,settings:settingsPage,session:sessionPage,result:resultPage};
@@ -203,13 +215,13 @@ function collegePage(){return `${label('College readiness','Your 12-week roadmap
  <div class="grid">${panel(`<div class="panel-inner">${headerSmall('SAT test day checklist')}<div class="checklist">${checklistItems.map((x,i)=>`<div class="check-item"><input type="checkbox" id="check${i}" data-check="${i}" ${state.collegeChecks.includes(i)?'checked':''}/><label for="check${i}">${esc(x)}</label></div>`).join('')}</div></div>`)}
  ${panel(`<div class="panel-inner">${headerSmall('Official resources')} ${RESOURCES.map(r=>`<a class="resource-link" href="${r.url}" target="_blank" rel="noopener noreferrer"><div><strong>${esc(r.name)}</strong><small>${esc(r.desc)}</small></div><span aria-hidden="true">↗</span></a>`).join('')}<p class="note">Dates, deadlines, fees, and testing policies change. Always verify current details on the official sites.</p></div>`)}
  </div></div>`;}
-function settingsPage(){let cs=getSyncStatus();return `${label('Account & settings','Personal goals, explanations, local backups, and optional cloud sync.')}
+function settingsPage(){let cs=getSyncStatus();return `${label('Account & settings','Personal goals, explanations, backups, and account sync.')}
  <div class="split"><div class="grid">
  ${panel(`<div class="panel-inner">${headerSmall('Student profile')}<div class="form-row"><div class="field"><label for="profileName">Display name</label><input id="profileName" maxlength="36" value="${esc(state.profile.name)}"/></div><div class="field"><label for="profileGrade">Grade</label><select id="profileGrade"><option value="11" ${state.profile.grade==='11'?'selected':''}>Junior · 11</option><option value="12" ${state.profile.grade==='12'?'selected':''}>Senior · 12</option><option value="other" ${state.profile.grade==='other'?'selected':''}>Other</option></select></div></div><div class="form-row mt"><div class="field"><label for="profileTarget">Target score (400–1600)</label><input id="profileTarget" type="number" min="400" max="1600" step="10" value="${state.profile.target}"/></div><div class="field"><label for="profileBluebook">Latest official Bluebook practice score (optional)</label><input id="profileBluebook" type="number" min="400" max="1600" step="10" placeholder="Not entered" value="${state.profile.bluebook??''}"/></div></div><div class="mt">${btn('Save student profile','save-profile','primary')}</div></div>`)}
  ${panel(`<div class="panel-inner">${headerSmall('Study preferences')}<div class="field"><label for="explainSelect">Default explanations</label><select id="explainSelect"><option value="simple" ${state.settings.explanation==='simple'?'selected':''}>Simple language</option><option value="advanced" ${state.settings.explanation==='advanced'?'selected':''}>Advanced / detailed</option></select></div><div class="mt">${btn('Save preferences','save-preferences','ghost')}</div><p class="note">Changing explanations never changes the correct answers or your progress.</p></div>`)}
  </div><div class="grid">
- ${panel(`<div class="panel-inner" id="accountPanel">${headerSmall(cs.user?'Your account':ui.authMode==='create'?'Create account':'Sign in')}<span id="syncState" class="tag ${cs.user?'mint':'gold'}">${esc(cs.syncStatus)}</span><p class="note">${configured?'Sign in before studying. Guest work is separate and stays in this browser. Wait for Synced before switching devices. Sign out on shared devices.':'The website currently saves progress only on this browser. Set up the included Firebase configuration for phone/computer sync.'}</p>${configured?`<div class="form-row"><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="student@email.com"/></div><div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters"/></div></div><div class="form-row mt">${cs.user?btn('Sign out','cloud-signout','ghost'):btn('Sign in','cloud-signin',ui.authMode==='create'?'ghost':'primary')}${cs.user?'':btn('Create account','cloud-create',ui.authMode==='create'?'primary':'ghost')}</div>`:`<div class="callout">Open <strong>START-HERE.txt</strong> included in your GitHub ZIP to turn on email accounts, private per-student data, and syncing.</div>`}${ui.authError?`<p class="error-text tiny-text">${esc(ui.authError)}</p>`:''}</div>`)}
- ${panel(`<div class="panel-inner">${headerSmall('Manage your progress')}<p class="note">Export a JSON backup before resetting data. Import a backup on another device if you choose not to enable Firebase.</p><div class="form-row">${btn('Export progress','export-data','ghost')}${btn('Import progress','import-data','ghost')}${btn('Reset progress','reset-data','ghost')}</div><input type="file" id="importFile" accept="application/json,.json" style="display:none"/><div class="soft-divider"></div><p class="note">This is independent educational software. It has no access to College Board results or accounts.</p></div>`)}
+ ${panel(`<div class="panel-inner" id="accountPanel">${headerSmall(cs.user?'Your account':ui.authMode==='create'?'Create account':'Sign in')}<span id="syncState" class="tag ${cs.user?'mint':'gold'}">${esc(cs.syncStatus)}</span><p class="note">${configured?'Your account is required to study. Wait for Synced before switching devices. Sign out on shared devices.':'The website currently saves progress only on this browser. Set up the included Firebase configuration for phone/computer sync.'}</p>${configured?`<div class="form-row"><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="student@email.com"/></div><div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters"/></div></div><div class="form-row mt">${cs.user?btn('Sign out','cloud-signout','ghost'):btn('Sign in','cloud-signin',ui.authMode==='create'?'ghost':'primary')}${cs.user?'':btn('Create account','cloud-create',ui.authMode==='create'?'primary':'ghost')}</div>`:`<div class="callout">Open <strong>START-HERE.txt</strong> included in your GitHub ZIP to turn on email accounts, private per-student data, and syncing.</div>`}${ui.authError?`<p class="error-text tiny-text">${esc(ui.authError)}</p>`:''}</div>`)}
+ ${panel(`<div class="panel-inner">${headerSmall('Manage your progress')}<p class="note">Export a JSON backup before resetting data. Import a backup only into your own account.</p><div class="form-row">${btn('Export progress','export-data','ghost')}${btn('Import progress','import-data','ghost')}${btn('Reset progress','reset-data','ghost')}</div><input type="file" id="importFile" accept="application/json,.json" style="display:none"/><div class="soft-divider"></div><p class="note">This is independent educational software. It has no access to College Board results or accounts.</p></div>`)}
  </div></div>`;}
 function currentQuestion(){return byId.get(state.session?.ids?.[state.session.idx]);}
 function qOptions(q,s,exam=false){const done=!exam&&s.revealed;return `<div class="q-options">${q.options.map((opt,i)=>{
@@ -355,7 +367,7 @@ function finishExam(){const s=state.session;if(!s||s.type!=='exam')return;
  let r={type:'exam',title:'Full 98-question SAT-style mock',date:today(),correct,total:results.length,accuracy:pct(correct,results.length),results,at:Date.now(),moduleResults:s.modules.map(m=>({module:m.number+1,accuracy:m.accuracy}))};
  state.lastResult=r;state.history.push({type:'exam',title:r.title,date:r.date,correct:r.correct,total:r.total});state.history=state.history.slice(-120);s.status='done';ui.page='result';ui.revealAll=false;save();render();window.scrollTo(0,0);
 }
-function checkTimer(){const s=state.session;if(ui.page!=='session'||!s||s.type!=='exam'||s.status!=='active')return;
+function checkTimer(){if(!unlocked())return;const s=state.session;if(ui.page!=='session'||!s||s.type!=='exam'||s.status!=='active')return;
  const timer=$('#liveTimer');if(!timer)return;
  if(s.breaking){timer.textContent=timerString(s.breakUntil-Date.now());if(Date.now()>=s.breakUntil)continueBreak();}
  else {timer.textContent=timerString(s.deadline-Date.now());timer.classList.toggle('urgent',s.deadline-Date.now()<60000);if(Date.now()>=s.deadline)finishExamModule();}
@@ -378,7 +390,7 @@ function calcUI(){const disp=$('#calcDisplay'),res=$('#calcResult');disp.value=u
 function calcKey(key){if(key==='C')ui.calc='';else if(key==='⌫')ui.calc=ui.calc.slice(0,-1);else if(key==='='){try{ui.calc=String(calculatorEval(ui.calc));}catch{toast('Check the expression.');}}else if(key==='±'){ui.calc=ui.calc.startsWith('-')?ui.calc.slice(1):'-'+ui.calc;}else if(ui.calc.length<64)ui.calc+=key;calcUI();}
 function openCalc(){const el=$('#calculator');el.classList.remove('hidden');const buttons=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','±','0','.','+','=',''];$('#calcKeys').innerHTML=buttons.filter(Boolean).map(k=>`<button data-calc="${k}" class="${['÷','×','−','+','⌫','C'].includes(k)?'operator':k==='='?'equal':''}">${k}</button>`).join('');calcUI();}
 function closeCalc(){$('#calculator').classList.add('hidden');}
-function handleAction(action,el){let s=state.session;
+function handleAction(action,el){if(!unlocked())return;let s=state.session;
  const i=Number(el?.dataset.i);
  switch(action){
  case 'world':case 'topics':case 'events':case 'words':case 'sources':case 'rewind':ui.tab=action==='world'?'topics':action;navigate('world');break;
@@ -442,7 +454,10 @@ function handleAction(action,el){let s=state.session;
  default:console.warn('Unknown action',action);
  }
 }
+document.addEventListener('submit',async e=>{if(e.target.id!=='gateForm')return;e.preventDefault();if(authBusy||authUnavailable||!authReady||getSyncStatus().uid)return;const email=$('#authEmail').value.trim(),pass=$('#authPass').value;authBusy=true;ui.authError='';render();try{await cloudSignIn(email,pass,ui.authMode==='create');}catch(err){ui.authError=err.message;}finally{authBusy=false;render();}});
 document.addEventListener('click',(e)=>{
+ if(!unlocked()){if(e.target.closest('#gateToggle')&&!authBusy){ui.authMode=ui.authMode==='create'?'signin':'create';ui.authError='';render();}else if(e.target.closest('#gateSignOut'))cloudSignOut().catch(err=>{ui.authError=err.message;render();});return;}
+
  const test=e.target.closest('[data-probe]');if(test){test.parentElement.lastElementChild.textContent=test.dataset.probe;return;}
  const c=e.target.closest('[data-calc]');if(c){calcKey(c.dataset.calc);return;}
  const ch=e.target.closest('[data-choice]');if(ch){answerChoice(Number(ch.dataset.choice));return;}
@@ -450,8 +465,8 @@ document.addEventListener('click',(e)=>{
  const pg=e.target.closest('[data-page]');if(pg){navigate(pg.dataset.page);return;}
  const action=e.target.closest('[data-action]');if(action)handleAction(action.dataset.action,action);
 });
-document.addEventListener('input',(e)=>{const t=e.target;if(t.id==='sprAnswer'&&state.session?.type==='exam'){state.session.answers[state.session.ids[state.session.idx]]=t.value.trim();save();}});
-document.addEventListener('change',async(e)=>{
+document.addEventListener('input',(e)=>{if(!unlocked())return;const t=e.target;if(t.id==='sprAnswer'&&state.session?.type==='exam'){state.session.answers[state.session.ids[state.session.idx]]=t.value.trim();save();}});
+document.addEventListener('change',async(e)=>{if(!unlocked())return;
  const t=e.target;
  if(t.id==='dailyCount'){state.daily=+t.value;save();render();return}
  if(t.id==='domainSelect')ui.domain=t.value;
@@ -460,12 +475,12 @@ document.addEventListener('change',async(e)=>{
  if(t.id==='realmSelect'){ui.realm=Number(t.value);render();}
  if(t.dataset.check!==undefined){const i=Number(t.dataset.check);state.collegeChecks=t.checked?[...new Set([...state.collegeChecks,i])]:state.collegeChecks.filter(x=>x!==i);save();}
  if(t.id==='importFile'&&t.files?.[0]){
-  try{let txt=await t.files[0].text(),raw=JSON.parse(txt);if(raw.schema!==4||!raw.stats||!raw.profile)throw Error('This backup is not compatible with SAT Mastery V4.');if(!window.confirm('Replace current progress with the imported file?'))return;if(!raw.recall||!raw.satDue||!Array.isArray(raw.history)||!Array.isArray(raw.missed)||!Array.isArray(raw.bookmarks)||raw.session?.ids?.some(id=>!byId.has(id)))throw Error('Invalid V4 data.');state=normalize(raw);save();navigate('home');toast('Progress restored from backup.');}catch(ex){toast('Import failed: '+ex.message);}
+  try{const uid=getSyncStatus().uid;let txt=await t.files[0].text(),raw=JSON.parse(txt);if(!unlocked()||getSyncStatus().uid!==uid)return;if(raw.schema!==4||!raw.stats||!raw.profile)throw Error('This backup is not compatible with SAT Mastery V4.');if(!window.confirm('Replace current progress with the imported file?'))return;if(!raw.recall||!raw.satDue||!Array.isArray(raw.history)||!Array.isArray(raw.missed)||!Array.isArray(raw.bookmarks)||raw.session?.ids?.some(id=>!byId.has(id)))throw Error('Invalid V4 data.');state=normalize(raw);save();navigate('home');toast('Progress restored from backup.');}catch(ex){toast('Import failed: '+ex.message);}
  }
 });
 // Secure default: the app is fully usable offline after its local assets are loaded.
 render();
-initializeCloud(mergeRemote,(status)=>{cloudLast=status.syncStatus;updateTop();if($('#syncState'))$('#syncState').textContent=status.syncStatus;if(status.syncStatus.startsWith('Error')){toast(status.syncStatus);if(content.textContent?.includes('Loading your account')){ui.page='settings';render()}}}).then(ok=>{if(ok){const s=getSyncStatus();if(s.user)toast('Cloud sync enabled.');}});
+initializeCloud(mergeRemote,(status)=>{cloudLast=status.syncStatus;updateTop();if($('#syncState'))$('#syncState').textContent=status.syncStatus;if(!status.uid||status.syncStatus.startsWith('Connecting')){accountLoaded=false;render();}if(status.syncStatus.startsWith('Error')){if(!unlocked()){authUnavailable=true;ui.authError=status.syncStatus;render();}else toast(status.syncStatus);}}).then(ok=>{if(!ok){authUnavailable=true;authReady=true;render();}}).catch(e=>{authUnavailable=true;authReady=true;ui.authError=e.message;render();});
 setInterval(checkTimer,400);
 // expose a tiny read-only diagnostic for deployment checks without exposing passwords or state.
-window.SAT_MASTERY_DIAGNOSTICS=Object.freeze({questions:QUESTIONS.length,domains:DOMAINS.length,territories:REALMS.length,stages:TOTAL_STAGES,version:'5.0'});
+window.SAT_MASTERY_DIAGNOSTICS=Object.freeze({questions:QUESTIONS.length,domains:DOMAINS.length,territories:REALMS.length,stages:TOTAL_STAGES,version:'5.1'});

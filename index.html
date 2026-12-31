@@ -4,9 +4,10 @@
 <meta name="description" content="An original, gamified SAT practice academy with 8 skill domains, a 205-stage campaign, adaptive-style practice, and progress tracking."/>
 <meta name="theme-color" content="#091022"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="styles.css?v=5"/>
+<link rel="stylesheet" href="styles.css?v=5.1"/>
 </head><body>
-<div class="app" id="app">
+<section id="authGate" class="auth-gate"><div class="panel auth-card"><div class="brand-mark">S<span>✦</span></div><div class="eyebrow">SAT MASTERY ACADEMY</div><h1>Welcome to your academy</h1><p>Checking your account…</p></div></section>
+<div class="app hidden" id="app" inert>
   <aside class="sidebar" aria-label="Main navigation">
     <div class="brand"><div class="brand-mark">S<span>✦</span></div><div class="brand-text"><strong>SAT<span>MASTERY</span></strong><small>ACADEMY · V5</small></div></div>
     <div class="side-scroll">
@@ -42,5 +43,5 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="calculator" class="calc-shell hidden" aria-label="Practice calculator"><div class="calc-head"><strong>CALCULATOR</strong><button data-action="calc-close" class="icon-btn" aria-label="Close calculator">✕</button></div><input id="calcDisplay" type="text" inputmode="none" readonly aria-label="Calculator expression" value="0"/><div class="calc-result" id="calcResult">Ready</div><div class="calc-grid" id="calcKeys"></div><small>Practice calculator, not an exact replica of Bluebook Desmos.</small></div>
 </div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=5.1"></script>
 </body></html>
